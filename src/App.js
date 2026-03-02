@@ -499,7 +499,7 @@ function RightSection(props) {
               CV{" "}
               <a
                 href={
-                  "https://github.com/soulmilk98/portfolio/raw/main/build/about_pdf/CV_2024.pdf"
+                  "https://github.com/soulmilk98/portfolio/raw/main/build/about_pdf/CV_2026.pdf"
                 }
                 target="_blank"
                 rel="noreferrer"
