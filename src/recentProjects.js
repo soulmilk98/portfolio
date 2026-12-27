@@ -7,8 +7,8 @@ export const recentProjects = [
     showInExperience: true,
     dates: ["2026.08", "현재"],
     scopeSort: "Product",
-    type: "Product Owner",
-    scope: "Product Owner",
+    type: "PO / AI Engineer",
+    scope: "Product Owner / AI Engineer",
     description: [
       "몰리는 AI 캐릭터와 채팅하고 통화하며 외국어 회화를 연습하는 앱입니다.",
     ],
