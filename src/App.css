@@ -1,5 +1,5 @@
 body{
-  font-family: "neue-haas-unica", sans-serif;
+  font-family: "neue-haas-unica", Arial, sans-serif;
 }
 
 .section-style::-webkit-scrollbar {
@@ -100,15 +100,37 @@ body{
 }
 
 
-.project-table>th{
+.project-table thead th{
   border-bottom: solid 1px black;
   cursor: grab;
   font-size: small;
 }
 
-.project-table>th:hover{
+.project-table thead th:hover{
   background-color: #6AFF19;
 
+}
+
+.project-table th[scope="rowgroup"] {
+  padding: 15px 1px 3px;
+  font-size: small;
+  font-weight: normal;
+  text-align: left;
+}
+
+.project-table tbody:first-of-type th {
+  padding-top: 9px;
+}
+
+.project-group {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.project-group .link {
+  font-size: inherit;
+  margin-top: 0;
 }
 
 .project-single-element{
@@ -218,3 +240,319 @@ body{
   border-radius: var(--rounded-corners);
 }
 
+
+.project-table button {
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  text-align: left;
+  border: 0;
+  cursor: inherit;
+}
+
+.project-table th[aria-sort] {
+  background-color: #6AFF19;
+}
+
+.project-table .project-single-element a {
+  color: inherit;
+  text-decoration: inherit;
+  cursor: inherit;
+}
+
+.project-date {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.project-work {
+  padding: 0 12px 0 27px;
+  margin: 14px 0 4px;
+  line-height: 1.45;
+}
+
+.project-work li + li {
+  margin-top: 10px;
+}
+
+.project-work strong {
+  display: block;
+}
+
+.project-results {
+  margin: 18px 12px 14px 10px;
+  line-height: 1.45;
+}
+
+.project-results dl {
+  margin: 0;
+}
+
+.project-results dl > div {
+  display: grid;
+  grid-template-columns: 9em 1fr;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid;
+}
+
+.project-results dt {
+  font-variant-numeric: tabular-nums;
+}
+
+.project-results dd {
+  margin: 0;
+}
+
+@media (max-width: 405px), (min-width: 769px) and (max-width: 940px) {
+  .project-results dl > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.project-table tr:has(:focus-visible) {
+  outline: 1px solid currentColor;
+}
+
+.about-photo {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  aspect-ratio: 1;
+  margin-top: 20px;
+}
+
+.about-portrait {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(2.9);
+  transform-origin: 74% 58%;
+}
+
+.about-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+}
+
+.about-documents {
+  text-align: center;
+}
+
+.about-fields {
+  margin-top: 14px;
+  text-wrap: balance;
+}
+
+.about-intro .about-fields {
+  text-align: center;
+}
+
+.project-info {
+  padding-bottom: 20px;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.project-info p {
+  padding: 0 10px;
+  margin: 15px 0 0;
+}
+
+.project-info .project-heading {
+  font-size: 17px;
+  margin-top: 10px;
+}
+
+.project-info blockquote {
+  margin: 15px 20px;
+  padding-left: 12px;
+  border-left: 1px solid black;
+}
+
+.project-media figure {
+  width: min(500px, 90%);
+  margin: 20px auto 8px;
+}
+
+.project-media figure img {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin-top: 0;
+}
+
+.project-media figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.project-links > a {
+  margin-left: 10px;
+  display: inline-block;
+}
+
+.project-media {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 20px 0;
+}
+
+.project-media img {
+  width: 500px;
+  max-width: 90%;
+  height: auto;
+  margin-top: 20px;
+}
+
+.project-media iframe {
+  width: 350px;
+  max-width: 95%;
+  height: 315px;
+  margin-top: 10px;
+  border: 0;
+}
+
+.pdf-pages {
+  background-color: #eee;
+}
+
+.project-info .centered {
+  text-align: center;
+  margin-top: 0;
+}
+
+.app-screens {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 570px;
+  margin: 24px auto 0;
+  padding: 0 10px;
+}
+
+.app-screens img {
+  min-width: 0;
+  width: calc((100% - 10px) / 3);
+}
+
+.app-screens img:only-child {
+  width: 185px;
+  max-width: 70%;
+}
+
+.app-clips {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 5px;
+  max-width: 570px;
+  margin: 14px auto 0;
+  padding: 0 10px;
+}
+
+.app-clip {
+  min-width: 0;
+  width: calc((100% - 10px) / 3);
+}
+
+.app-clip-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background-color: #111;
+  overflow: hidden;
+}
+
+.app-clip-frame video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.app-clip-trigger {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: rgba(0, 0, 0, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: grab;
+  transition: background-color 0.12s ease-in-out;
+}
+
+.app-clip-trigger:hover,
+.app-clip-trigger:focus-visible {
+  background: rgba(0, 0, 0, 0.28);
+}
+
+.app-clip-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.12s ease-in-out;
+}
+
+.app-clip-icon::before {
+  content: "";
+  display: block;
+  margin-left: 3px;
+  border-style: solid;
+  border-width: 6px 0 6px 10px;
+  border-color: transparent transparent transparent #fff;
+}
+
+.app-clip-trigger:hover .app-clip-icon,
+.app-clip-trigger:focus-visible .app-clip-icon {
+  background: #6AFF19;
+  border-color: #000;
+}
+
+.app-clip-trigger:hover .app-clip-icon::before,
+.app-clip-trigger:focus-visible .app-clip-icon::before {
+  border-color: transparent transparent transparent #000;
+}
+
+.app-clip-label {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+@media (max-width: 768px) {
+  .project-media:not(.pdf-pages) > img,
+  .project-media figure {
+    width: 350px;
+    max-width: 90%;
+  }
+}
+
+@media (max-height: 680px) {
+  .footer {
+    position: static;
+    justify-content: flex-start;
+    padding: 20px;
+  }
+}

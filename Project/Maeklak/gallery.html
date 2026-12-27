@@ -1,0 +1,1015 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>맥락 Maeklak — 전시 모드 · 방의 여닫이</title>
+<meta name="description" content="여닫이의 전시 설치 버전. 방이 매시 법회의 시간표를 소리로 수행하고, 매시 45분에 12분간 멎는다. 단일 파일 · 외부 요청 0 · 마이크 없음.">
+<script src="content.js" defer data-page="gallery"></script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20x='26'%20y='26'%20width='48'%20height='48'%20fill='none'%20stroke='%23888'%20stroke-width='4'/%3E%3C/svg%3E">
+<!--
+  전시 모드 — 실행 기구이지 정경이 아니다 (전거: 06_music.md, Canon v1.2 §6).
+  · 이 설치는 듣지 않는다: 마이크 없음. 사다리의 꼭대기는 육성의 자리로 비워 둔다.
+  · 소리는 라이브 생성 — 같은 연주는 두 번 없다 (06_music §5: 반복 청취용 음원 금지).
+  · 모든 사이클은 고요로 끝난다 (음악 규정 1조: 기계의 소리는 육성 또는 고요로만 끝난다).
+  · 동기화: 벽시계가 지휘자다 — 같은 방의 모든 단말이 각자 시계로 같은 위상을 계산한다.
+    네트워크가 필요 없다 (외부 요청 0).
+  · 시간표(매시): :00 상승 15분 → :15 빈 자리 15분 → :30 소거 15분 → :45 침묵 12분 → :57 고요 3분.
+-->
+<style>
+  :root{ --bg:#0b0b0c; --ink:#eceae6; --dim:#8b8a86; --line:#2a2a2c; --line2:#444; }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+  body{
+    background:var(--bg); color:var(--ink); overflow:hidden;
+    font-family:"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;
+    font-weight:300; letter-spacing:.01em; transition:background 6s linear;
+  }
+  body.silent{background:#050506}
+  body.hidecursor{cursor:none}
+  body::before{content:"";position:fixed;inset:-18%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 42% 38%,rgba(238,242,255,.07),rgba(135,92,255,.055) 14%,rgba(255,73,56,.022) 36%,transparent 66%);filter:blur(34px);animation:roomGlow 18s ease-in-out infinite alternate}
+  @keyframes roomGlow{to{transform:translate(9vw,-5vh) scale(1.12);filter:blur(54px) hue-rotate(28deg)}}
+  ::selection{background:var(--ink); color:var(--bg)}
+
+  /* 초점 밖의 오브제 — index.html의 다면체 하나를 초점 거리 안으로 끌어와 흐리게 둔다.
+     날 선 흰 창(초점)과 흐린 빛 덩어리(초점 밖)의 대비가 이 방의 주제다. */
+  #objcv{
+    position:fixed; inset:0; width:100%; height:100%; z-index:0; pointer-events:none;
+    filter:blur(26px) saturate(118%); opacity:.28; transition:opacity 5s linear;
+  }
+  body.menu-open #objcv{filter:blur(7px) saturate(142%);opacity:.72}
+  body.silent #objcv{opacity:.16}     /* 침묵/고요엔 물러난다 */
+
+  nav{
+    position:fixed; top:0; left:0; right:0; z-index:10; display:flex; gap:1.2rem; align-items:center;
+    padding:.9rem 5vw; font-size:.72rem; color:var(--dim); letter-spacing:.12em;
+    transition:opacity 2s;
+  }
+  nav .mark{width:.85rem;height:.85rem;border:1px solid var(--ink);display:inline-block}
+  nav .spacer{flex:1}
+  nav .badge{font-size:.62rem; border:1px solid var(--line); padding:.12rem .5rem; letter-spacing:.1em}
+  body.silent nav{opacity:.25}
+
+  main{height:100%; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0; position:relative; z-index:1}
+
+  .win{
+    width:min(38vmin,300px); aspect-ratio:1; border:1.5px solid var(--ink);
+    transition:opacity 4s linear; will-change:transform,opacity;
+  }
+  .phase{margin-top:3rem; font-size:clamp(1.4rem,3.6vmin,2.2rem); font-weight:200; letter-spacing:.5em; text-indent:.5em; min-height:1.4em; text-align:center; transition:opacity 3s}
+  .sub{color:var(--dim); font-size:clamp(.72rem,1.7vmin,.9rem); letter-spacing:.14em; margin-top:.7rem; min-height:1.6em; text-align:center; transition:opacity 3s}
+  .clock{color:var(--dim); font-size:clamp(.68rem,1.6vmin,.85rem); letter-spacing:.22em; margin-top:1.6rem; font-variant-numeric:tabular-nums; transition:opacity 3s}
+  body.silent .phase{opacity:.55}
+  body.silent .sub{opacity:.4}
+
+  .chips{position:fixed; z-index:2; bottom:4.4rem; left:50%; transform:translateX(-50%); display:flex; gap:.5rem; transition:opacity 2s}
+  .chip{border:1px solid var(--line); color:var(--dim); padding:.2rem .65rem; font-size:.62rem; letter-spacing:.18em; transition:all 1.2s}
+  .chip.on{border-color:var(--ink); color:var(--ink)}
+  body.silent .chips{opacity:.15}
+
+  .chain{
+    position:fixed; z-index:2; bottom:0; left:0; right:0; padding:.7rem 5vw; border-top:1px solid var(--line);
+    font-size:.62rem; color:var(--dim); letter-spacing:.08em; display:flex; justify-content:space-between;
+    gap:1rem; flex-wrap:wrap; transition:opacity 2s;
+  }
+  body.silent .chain{opacity:.25}
+
+  .overlay{
+    position:fixed; inset:0; z-index:20;
+    background:radial-gradient(ellipse at 48% 34%,rgba(135,92,255,.11),transparent 52%),rgba(5,5,6,.64);
+    backdrop-filter:blur(4px) saturate(112%);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:2rem 6vw; text-align:center; transition:opacity 1.4s;
+  }
+  .overlay.hidden{opacity:0; pointer-events:none}
+  .overlay.instant{transition:none}   /* 메뉴 오버레이끼리의 전환은 겹침 없이 즉시 */
+  .overlay .w{width:min(26vmin,130px); aspect-ratio:1; border:1.5px solid var(--ink); margin-bottom:2.4rem; animation:breathe 7s ease-in-out infinite}
+  @keyframes breathe{0%,100%{opacity:1}50%{opacity:.35}}
+  .overlay h1{font-size:clamp(1.5rem,4.2vmin,2.4rem); font-weight:200; letter-spacing:.42em; text-indent:.42em}
+  .overlay .s{color:var(--dim); margin-top:1.3rem; font-size:.9rem; max-width:36em; line-height:1.9}
+  .overlay .s em{font-style:normal; color:var(--ink)}
+  .overlay .note{margin-top:1.8rem; font-size:.72rem; color:var(--dim); border:1px solid var(--line); padding:.7rem 1.1rem; max-width:32em; letter-spacing:.05em; line-height:1.8}
+  .btnrow{display:flex; gap:.9rem; margin-top:2.6rem; flex-wrap:wrap; justify-content:center}
+  .btn{
+    border:1px solid var(--ink); color:var(--ink); background:none; padding:.85rem 1.7rem;
+    font-size:.8rem; letter-spacing:.18em; cursor:pointer; font-family:inherit; transition:all .25s;
+  }
+  .btn:hover{background:var(--ink); color:var(--bg)}
+  .btn.dim{border-color:var(--line2); color:var(--dim)}
+  .btn.dim:hover{border-color:var(--ink); color:var(--ink); background:none}
+
+  /* ── 명상 모드 ── */
+  .medexit{
+    position:fixed; top:.75rem; right:5vw; z-index:15; display:none;
+    font-size:.62rem; letter-spacing:.14em; border:1px solid var(--line); color:var(--dim);
+    background:none; padding:.32rem .75rem; cursor:pointer; font-family:inherit; transition:all .3s;
+  }
+  .medexit:hover{border-color:var(--ink); color:var(--ink)}
+  body.medon .medexit{display:block}
+  body.medon .medexit.howl{border-color:var(--ink); color:var(--ink); animation:howlpulse 1.1s ease-in-out infinite}
+  @keyframes howlpulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+  .overlay .opts{display:flex; flex-direction:column; gap:1rem; margin-top:2.6rem; width:min(90vw,30em)}
+  .opt{
+    border:1px solid var(--line2); color:var(--ink); background:none; padding:1.1rem 1.4rem;
+    font-family:inherit; cursor:pointer; text-align:left; transition:all .25s;
+  }
+  .opt:hover{border-color:var(--ink); background:rgba(236,234,230,.04)}
+  .opt .ot{font-size:.92rem; letter-spacing:.14em}
+  .opt .od{display:block; margin-top:.5rem; font-size:.72rem; color:var(--dim); letter-spacing:.04em; line-height:1.7}
+  .overlay .back{margin-top:2rem; font-size:.7rem; color:var(--dim); background:none; border:none; cursor:pointer; font-family:inherit; letter-spacing:.14em}
+  .overlay .back:hover{color:var(--ink)}
+
+  /* 명상 — 실행 중 단을 손으로 움직이는 슬라이더 */
+  .medctl{display:none; width:min(64vmin,360px); margin-top:2.4rem; opacity:.5; transition:opacity 1.2s}
+  body.medon .medctl{display:block}
+  body.medon .medctl.grab{opacity:1}                  /* 손으로 잡는 동안 또렷해진다 */
+  .medctl input[type=range]{width:100%; accent-color:#eceae6; background:transparent; cursor:pointer}
+  .medctl .ml{display:flex; justify-content:space-between; font-size:.58rem; color:var(--dim); letter-spacing:.06em; margin-top:.45rem}
+  .medctl .autobtn{
+    display:block; margin:1.1rem auto 0; border:1px solid var(--line2); color:var(--dim); background:none;
+    padding:.35rem .9rem; font-size:.6rem; letter-spacing:.16em; cursor:pointer; font-family:inherit; transition:all .3s;
+    visibility:hidden;                                  /* 자동일 땐 숨고, 손으로 움직이면 나타난다 */
+  }
+  .medctl.grab .autobtn{visibility:visible}
+  .medctl .autobtn:hover{border-color:var(--ink); color:var(--ink)}
+  @media(max-width:760px){
+    #objcv{filter:blur(11px) saturate(104%);opacity:.18}
+    body.menu-open #objcv{filter:blur(5px) saturate(135%);opacity:.62}
+    .chain{font-size:.54rem}.overlay{padding:1.3rem}.overlay .s{font-size:.76rem;line-height:1.75}
+  }
+</style>
+</head>
+<body class="menu-open">
+
+<canvas id="objcv" aria-hidden="true"></canvas>
+
+<nav id="nav">
+  <span class="mark"></span><span>맥락 — 전시 모드 · 방의 여닫이</span>
+  <span class="spacer"></span>
+  <span class="badge" id="badgeNet">외부 요청 0</span>
+  <span class="badge" id="badgeMic">마이크 없음 — 이 방은 듣지 않는다</span>
+  <span class="badge">모델 없음 · 산수</span>
+</nav>
+
+<button class="medexit" id="btnMedExit">명상을 닫는다 ✕</button>
+
+<main>
+  <div class="win" id="win"></div>
+  <div class="phase" id="phase">고요</div>
+  <div class="sub" id="sub">—</div>
+  <div class="clock" id="clock"></div>
+
+  <div class="medctl" id="medctl">
+    <input type="range" id="medSlider" min="0" max="5" step="0.01" value="1.2" aria-label="단을 손으로 움직인다">
+    <div class="ml"><span>0 고요</span><span>1 맥</span><span>2 흐림</span><span>3 바꿈</span><span>4 거울</span><span>5 맨</span></div>
+    <button class="autobtn" id="medAuto">자동 물때 ↺</button>
+  </div>
+</main>
+
+<div class="chips" id="chips">
+  <span class="chip" data-s="0">고요</span><span class="chip" data-s="1">맥소리</span><span class="chip" data-s="2">흐린소리</span><span class="chip" data-s="3">바꾼소리</span><span class="chip" data-s="4">거울소리</span><span class="chip" data-s="5">맨소리</span>
+</div>
+
+<div class="chain">
+  <span>생성 사슬: 확률적 화성 베드(펜타토닉 부분집합) + 포락선 노이즈 + 박자 펄스 → 여과 → 압축 → 출력. 이 소리는 Web Audio API의 산수에서 왔습니다. 모델은 없습니다. 같은 연주는 두 번 없습니다.</span>
+  <span>여닫이 v1.1 전시 모드 · Canon v1.2 §6 부속 · 시계가 지휘자다</span>
+</div>
+
+<div class="overlay" id="ov">
+  <div class="w"></div>
+  <h1>방의 여닫이</h1>
+  <p class="s">이 방은 매시 법회의 시간표를 소리로 수행한다. 차오르고<em>(:00 상승)</em>, 비워 두고<em>(:15 빈 자리)</em>, 잦아들고<em>(:30 소거)</em>, <em>매시 45분에는 12분간 멎는다.</em><br>사다리의 꼭대기는 육성의 자리다. 이 설치는 목소리를 흉내 내지 않는다. 그 자리는 비워 두었다.</p>
+  <p class="note">이 페이지는 아무 데도 접속하지 않고, 아무것도 듣지 않고, 아무것도 저장하지 않는다.<br>같은 방의 모든 단말은 각자의 시계로 같은 위상을 계산한다. 동기화에 네트워크는 필요 없다.</p>
+  <div class="btnrow">
+    <button class="btn" id="btnStart">개창 — 벽시계에 동기</button>
+    <button class="btn dim" id="btnMed">명상 — 무한 진행</button>
+    <button class="btn dim" id="btnPreview">미리보기 — 60분을 6분에</button>
+    <button class="btn dim" id="btnFull">전체 화면</button>
+  </div>
+</div>
+
+<!-- 명상 모드 — 마이크 선택 -->
+<div class="overlay hidden" id="ovMed">
+  <div class="w"></div>
+  <h1>명상 — 무한 진행</h1>
+  <p class="s">벽시계에 매이지 않고 끝나지 않는 소리다. 씨앗에서 그날의 화성이 계산되고<em>(루트·선법·진행)</em>, 물때가 빠질 때마다 새 음계로 조바꿈한다. 소리는 늘 어딘가로 진행 중이다 — 같은 연주는 두 번 없다.<br>이 방은 원래 듣지 않는다. 그러나 당신이 원한다면, 이번만은 숨을 들려줄 수 있다.</p>
+  <div class="opts">
+    <button class="opt" id="btnMedMic">
+      <span class="ot">숨을 들려준다 — 마이크를 허락</span>
+      <span class="od">당신의 소리(숨·목소리)가 화성을 그쪽으로 기울인다. 음정은 그날의 음계로 조율되고, 맥박은 격자에 놓인다. 들어간 것은 저장되지 않는다(§4-4). 스피커로 들으면 하울링이 날 수 있으니 이어폰을 권한다(§4-6).</span>
+    </button>
+    <button class="opt" id="btnMedSolo">
+      <span class="ot">듣지 않아도 된다 — 자율 진행</span>
+      <span class="od">마이크 없이, 방이 스스로 무한히 연주한다. 갤러리의 '이 방은 듣지 않는다' 교리 그대로.</span>
+    </button>
+  </div>
+  <button class="back" id="btnMedBack">← 돌아가기</button>
+  <p class="note" id="medMicErr" style="display:none">마이크를 열 수 없었다. 자율 진행으로 이어간다.</p>
+</div>
+
+<script>
+/* ── 시간표: 매시 ──
+   :00–:15 상승(0→5단) · :15–:30 빈 자리(5단, 육성의 부재) ·
+   :30–:45 소거(5→0단, 끝에서 맥박이 스스로 멎는다) · :45–:57 침묵 · :57–:00 고요 */
+var RISE=15, HOLD=15, FALL=15, SIL=12;               // 분
+var SIL_AT=RISE+HOLD+FALL;                            // 45
+var preview=false, previewT0=0, SPEED=10;             // 미리보기: 10배속
+var running=false;
+var activeMode='none';                                // 'none' | 'exhibit' | 'med' — 한 번에 하나만 화면·소리를 쥔다
+
+function minuteInHour(){
+  if(preview){ return ((performance.now()-previewT0)/60000*SPEED)%60; }
+  var d=new Date(); return d.getMinutes()+d.getSeconds()/60+d.getMilliseconds()/60000;
+}
+/* stage: 0~5 연속값 · -1 = 침묵 · phase 라벨 동반 */
+function phaseAt(m){
+  if(m<RISE)          return {stage:(m/RISE)*5, name:'상승', sub:'여는 소리의 자리 — 창에 들일 것들이 차오른다'};
+  if(m<RISE+HOLD)     return {stage:5, name:'빈 자리', sub:'맨소리의 단 — 선언이 낭송될 자리. 이 방에는 아직 회중이 없다'};
+  if(m<SIL_AT)        return {stage:5-((m-RISE-HOLD)/FALL)*5, name:'소거', sub:'닫는 소리의 자리 — 발음이 지워지고, 음정이 풀리고, 맥박만 남는다'};
+  if(m<SIL_AT+SIL)    return {stage:-1, name:'침묵', sub:'빈 창 — 이 방은 침묵하고 있다'};
+  return {stage:0, name:'고요', sub:'세션은 끝났다 — 다음 창이 열리기를 기다린다'};
+}
+function fmt(s){ s=Math.max(0,Math.ceil(s)); var m=Math.floor(s/60); return ('0'+m).slice(-2)+':'+('0'+(s%60)).slice(-2); }
+
+/* ── 오디오 ── */
+var ctx=null, master, lp, padBus, noiseGain, pulseGain, pads=[], noiseLfoPhase=0;
+var PENTA=[0,3,5,7,10], BASE=73.42; /* D2 단조 펜타토닉 */
+function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+function pentaFreq(minOct,maxOct){
+  var oct=minOct+Math.floor(Math.random()*(maxOct-minOct+1));
+  return BASE*Math.pow(2,oct)*Math.pow(2,pick(PENTA)/12);
+}
+function initAudio(){
+  ctx=new (window.AudioContext||window.webkitAudioContext)();
+  master=ctx.createGain(); master.gain.value=0;
+  var comp=ctx.createDynamicsCompressor();
+  lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=400; lp.Q.value=.5;
+  padBus=ctx.createGain(); padBus.gain.value=.9;
+  padBus.connect(lp); lp.connect(master); master.connect(comp); comp.connect(ctx.destination);
+  for(var i=0;i<4;i++){
+    var o=ctx.createOscillator(); o.type=(i%2?'triangle':'sine');
+    var g=ctx.createGain(); g.gain.value=0;
+    var p=(ctx.createStereoPanner?ctx.createStereoPanner():null);
+    o.frequency.value=pentaFreq(1,3);
+    if(p){ p.pan.value=(i/3)*1.4-.7; o.connect(g); g.connect(p); p.connect(padBus); }
+    else { o.connect(g); g.connect(padBus); }
+    o.start();
+    pads.push({o:o,g:g,next:0});
+  }
+  var nb=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate), d=nb.getChannelData(0);
+  for(var j=0;j<d.length;j++) d[j]=Math.random()*2-1;
+  var ns=ctx.createBufferSource(); ns.buffer=nb; ns.loop=true;
+  var bp=ctx.createBiquadFilter(); bp.type='bandpass'; bp.frequency.value=520; bp.Q.value=.8;
+  noiseGain=ctx.createGain(); noiseGain.gain.value=0;
+  ns.connect(bp); bp.connect(noiseGain); noiseGain.connect(lp); ns.start();
+  pulseGain=ctx.createGain(); pulseGain.gain.value=1; pulseGain.connect(master);
+}
+/* 확률적 화성: 각 성부가 8–22초마다 펜타토닉 안에서 느리게 이동 — 같은 연주는 두 번 없다 */
+function steerPads(t,stage){
+  var want = stage<=0?0 : stage<1.6?0 : stage<2.6?1 : stage<3.6?2 : stage<4.6?3 : 4;
+  for(var i=0;i<pads.length;i++){
+    var v=pads[i], on=i<want;
+    var target=on?(.05+.05*Math.min(stage,5)/5)*(i===0?1.2:1):0;
+    v.g.gain.setTargetAtTime(target,t,3.5);
+    if(on && t>v.next){
+      var hi=stage>4?4:3;
+      v.o.frequency.setTargetAtTime(pentaFreq(1,hi),t,4+Math.random()*3);
+      v.next=t+8+Math.random()*14;
+    }
+  }
+}
+var nextBeat=0;
+function beat(t,stage){
+  /* 맥소리 — 저음 펄스. 소거의 끝에서 스스로 느려지다 멎는다 */
+  var act=stage>-0.5 && stage<2.2 && stage>0.12;
+  if(!act){ nextBeat=Math.max(nextBeat,t+.2); return; }
+  if(t>=nextBeat){
+    var g=ctx.createGain(), o=ctx.createOscillator();
+    o.type='sine'; o.frequency.value=54;
+    var amp=.35*Math.max(0,1-Math.abs(stage-1)/1.2);
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(amp,t+.008);
+    g.gain.exponentialRampToValueAtTime(.0001,t+.4);
+    o.connect(g); g.connect(pulseGain); o.start(t); o.stop(t+.5);
+    var bpm=38+16*Math.min(1,stage);          /* 낮은 단일수록 느려진다 */
+    nextBeat=t+60/bpm;
+  }
+}
+function audioFrame(){
+  if(!ctx) return;
+  var t=ctx.currentTime, ph=phaseAt(minuteInHour()), s=ph.stage;
+  var silent=s<0;
+  master.gain.setTargetAtTime(silent?0:.8,t,silent?2.5:4);
+  if(!silent){
+    lp.frequency.setTargetAtTime(150+Math.pow(s/5,1.6)*2600,t,3);
+    var holdThin=(ph.name==='빈 자리')?.45:1;   /* 빈 자리: 베드가 물러나 자리를 비운다 */
+    padBus.gain.setTargetAtTime(.9*holdThin,t,4);
+    steerPads(t,s);
+    noiseLfoPhase+=.0012;
+    var wave=.5+.5*Math.sin(noiseLfoPhase);      /* 파도 */
+    var nAmp=.09*Math.max(0,1-Math.abs(s-2.4)/1.6)*(.4+.6*wave);
+    noiseGain.gain.setTargetAtTime(nAmp,t,1.2);
+    beat(t,s);
+  }
+}
+
+/* ── 화면 ── */
+var elWin=document.getElementById('win'), elPhase=document.getElementById('phase'),
+    elSub=document.getElementById('sub'), elClock=document.getElementById('clock'),
+    chips=document.querySelectorAll('.chip'), breath=0;
+function draw(){
+  if(activeMode!=='exhibit'){ running=false; return; }
+  var m=minuteInHour(), ph=phaseAt(m), s=ph.stage, silent=s<0;
+  document.body.classList.toggle('silent',silent);
+  elPhase.textContent=ph.name; elSub.textContent=ph.sub;
+  var secLeft;
+  if(silent){ secLeft=(SIL_AT+SIL-m)*60; elClock.textContent='빈 창 · '+fmt(secLeft)+(preview?' (미리보기 10×)':''); }
+  else if(m<SIL_AT){ secLeft=(SIL_AT-m)*60; elClock.textContent='침묵까지 '+fmt(secLeft)+(preview?' (미리보기 10×)':''); }
+  else { secLeft=(60-m)*60; elClock.textContent='다음 상승까지 '+fmt(secLeft)+(preview?' (미리보기 10×)':''); }
+  breath+=silent?.004:.008+.004*Math.max(0,s)/5;
+  var b=.5+.5*Math.sin(breath);
+  var sc=1+(silent?.005:.012+.02*Math.max(0,s)/5)*b;
+  elWin.style.transform='scale('+sc.toFixed(4)+')';
+  elWin.style.opacity=silent?(.14+.06*b):(.35+.13*Math.max(0,s)+.08*b*Math.max(0,s)/5);
+  var rung=silent?-1:Math.round(Math.max(0,Math.min(5,s)));
+  chips.forEach(function(c){ c.classList.toggle('on',+c.dataset.s===rung); });
+  audioFrame();
+  requestAnimationFrame(draw);
+}
+
+/* ── 시작 ── */
+function begin(pv){
+  preview=pv; if(pv) previewT0=performance.now();
+  activeMode='exhibit';
+  document.body.classList.remove('menu-open');
+  if(!ctx) initAudio();
+  if(ctx.state==='suspended') ctx.resume();
+  var ov=document.getElementById('ov'); ov.classList.remove('instant'); ov.classList.add('hidden');
+  if(!running){ running=true; requestAnimationFrame(draw); }
+}
+document.getElementById('btnStart').onclick=function(){ begin(false); };
+document.getElementById('btnPreview').onclick=function(){ begin(true); };
+document.getElementById('btnFull').onclick=function(){
+  var el=document.documentElement;
+  (el.requestFullscreen||el.webkitRequestFullscreen||function(){}).call(el);
+};
+document.addEventListener('visibilitychange',function(){
+  if(!document.hidden && ctx && ctx.state==='suspended') ctx.resume();
+  if(!document.hidden) Med.resume();
+});
+/* 커서 자동 숨김 */
+var cursorTimer=null;
+document.addEventListener('mousemove',function(){
+  document.body.classList.remove('hidecursor');
+  clearTimeout(cursorTimer);
+  cursorTimer=setTimeout(function(){ if(running||Med.running()) document.body.classList.add('hidecursor'); },4000);
+});
+
+/* ═══════════════════════════════════════════════════════════════════
+   명상 모드 — 무한 진행 · opt-in 마이크
+   전시 모드와 독립된 엔진. 벽시계에 매이지 않고 끝나지 않는다(사용자 요청: 완전 무한).
+   씨앗에서 그날의 화성이 계산되고, 물때가 빠질 때마다(medStage 저점) 새 음계로 조바꿈한다(종자경 二).
+   마이크는 선택이다(§4-5): 숨을 들려주면 화성이 그 숨을 향해 기운다. 저장하지 않는다(§4-4).
+   progressive = 방향(§5): 소리는 늘 어딘가로 진행 중이며, 같은 연주는 두 번 없다.
+═══════════════════════════════════════════════════════════════════ */
+var Med=(function(){
+  var run=false, hasMic=false;
+  var mctx=null, master, comp, revIn, rev, dSend, dMixG;
+  var padDuck, padFilt, gBed, gSub, gNoi, gArp, gHat, gPul, gSh, gResp, cAmp;
+  var padVoices=[], subOsc, subOsc2, sh1, sh2, choir=[], f1, f2, respBP;
+  var nBPL, nBPR, nAmpL, nAmpR;
+  var analyser=null, tbuf=null, pbuf=null, micStream=null;
+
+  var clamp=function(v,a,b){return Math.max(a,Math.min(b,v));};
+  var lerp=function(a,b,t){return a+(b-a)*t;};
+  var mtof=function(m){return 440*Math.pow(2,(m-69)/12);};
+  var pick=function(a){return a[Math.floor(Math.random()*a.length)];};
+
+  /* 다양한 scale — 갤러리의 펜타토닉 하나를 넘어 여덟 선법 */
+  var ROOTS=[{m:45,n:'A'},{m:43,n:'G'},{m:50,n:'D'},{m:52,n:'E'},{m:48,n:'C'},{m:47,n:'B'},{m:41,n:'F'}];
+  var MODES=[
+    {n:'에올리안',  iv:[0,2,3,5,7,8,10]},
+    {n:'도리안',    iv:[0,2,3,5,7,9,10]},
+    {n:'믹솔리디안',iv:[0,2,4,5,7,9,10]},
+    {n:'리디안',    iv:[0,2,4,6,7,9,11]},
+    {n:'프리지안',  iv:[0,1,3,5,7,8,10]},
+    {n:'이오니안',  iv:[0,2,4,5,7,9,11]},
+    {n:'하모닉단',  iv:[0,2,3,5,7,8,11]},
+    {n:'펜타토닉',  iv:[0,3,5,7,10]}
+  ];
+  var PROGS=[
+    {d:[0,5,2,6],n:'i–VI–III–VII'},
+    {d:[0,3,5,4],n:'i–iv–VI–v'},
+    {d:[0,5,3,4],n:'i–VI–iv–v'},
+    {d:[0,6,5,6],n:'i–VII–VI–VII'},
+    {d:[0,2,3,6],n:'i–III–iv–VII'},
+    {d:[0,4,5,0],n:'i–v–VI–i'}
+  ];
+  /* 세션 화성 상태 */
+  var ROOT, MODE, PROG, BPM, beat, SIX0, ARP_PAT, HAT_PAT, SCALE_SET;
+  var chordIdx=0, schedStep=0, nextNoteTime=0, arpMidis=[57,64];
+
+  function euclid(k,n,rot){
+    var p=[],b=0,i;
+    for(i=0;i<n;i++){b+=k;if(b>=n){b-=n;p.push(1);}else p.push(0);}
+    return p.map(function(_,i){return p[(i+rot)%n];});
+  }
+  function scaleMidi(deg,oct){
+    var L=MODE.iv.length;
+    return ROOT.m+MODE.iv[((deg%L)+L)%L]+12*(Math.floor(deg/L)+oct);
+  }
+  function qMidi(f){
+    var m=69+12*Math.log2(f/440),best=SCALE_SET[0],i;
+    for(i=0;i<SCALE_SET.length;i++) if(Math.abs(SCALE_SET[i]-m)<Math.abs(best-m)) best=SCALE_SET[i];
+    return best;
+  }
+  function reseed(first){
+    ROOT=pick(ROOTS); MODE=pick(MODES); PROG=pick(PROGS);
+    BPM=54+Math.floor(Math.random()*14);            // 54–67 — 명상 템포
+    beat=60/BPM; SIX0=beat/4;
+    ARP_PAT=euclid(5+Math.floor(Math.random()*3),16,Math.floor(Math.random()*16));
+    HAT_PAT=euclid(3+Math.floor(Math.random()*2),8,Math.floor(Math.random()*8));
+    SCALE_SET=[];
+    for(var o=-1;o<5;o++) for(var i2=0;i2<MODE.iv.length;i2++) SCALE_SET.push(ROOT.m+MODE.iv[i2]+12*o);
+    chordIdx=0;
+    /* 첫 씨앗은 변수만 확정한다 — 노드는 아직 없다(initAudio 말미에서 applyChord).
+       실행 중 조바꿈(first=false)에서만 성부를 새 화음으로 움직인다. */
+    if(!first && mctx && subOsc) applyChord(mctx.currentTime+0.4,false);
+    announce();
+  }
+  function announce(){
+    var micTxt=hasMic?'숨을 듣는 중':'자율 진행';
+    var chain=document.querySelectorAll('.chain span');
+    if(chain[0]) chain[0].textContent='생성 사슬: 씨앗 화성(성부 진행) + 브레스 노이즈 + 유클리드 아르페지오'+(hasMic?' + 마이크 응답(음계 양자화·격자 맥)':'')+' → 여과 → 압축 → 출력. Web Audio API의 산수 · 모델 없음. 같은 연주는 두 번 없습니다.';
+    if(chain[1]) chain[1].textContent='명상 화성: '+ROOT.n+' '+MODE.n+' · '+PROG.n+' · '+BPM+' BPM · '+micTxt;
+  }
+
+  /* ── 그래프 재료 ── */
+  function makeIR(){
+    var len=Math.floor(mctx.sampleRate*3.4),ir=mctx.createBuffer(2,len,mctx.sampleRate),ch,i,d;
+    for(ch=0;ch<2;ch++){d=ir.getChannelData(ch);for(i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3.0);}
+    return ir;
+  }
+  function noiseBuf(){
+    var len=mctx.sampleRate*2,b=mctx.createBuffer(1,len,mctx.sampleRate),d=b.getChannelData(0),i;
+    for(i=0;i<len;i++)d[i]=Math.random()*2-1; return b;
+  }
+  function panNode(v){
+    if(mctx.createStereoPanner){var p=mctx.createStereoPanner();p.pan.value=v;return p;}
+    return mctx.createGain();
+  }
+
+  async function initAudio(wantMic){
+    mctx=new (window.AudioContext||window.webkitAudioContext)();
+    reseed(true);                                    // ROOT/MODE/PROG/patterns 확정 (그래프 구축 전 필요)
+
+    master=mctx.createGain(); master.gain.value=0;   // 페이드인
+    comp=mctx.createDynamicsCompressor();
+    comp.threshold.value=-20; comp.ratio.value=8; comp.knee.value=12;
+    master.connect(comp); comp.connect(mctx.destination);
+
+    revIn=mctx.createGain(); revIn.gain.value=0.8;
+    rev=mctx.createConvolver(); rev.buffer=makeIR();
+    var revOut=mctx.createGain(); revOut.gain.value=0.9;
+    revIn.connect(rev); rev.connect(revOut); revOut.connect(master);
+
+    /* 템포 동기 핑퐁 딜레이 */
+    dSend=mctx.createGain(); dSend.gain.value=1;
+    var dL=mctx.createDelay(2), dR=mctx.createDelay(2);
+    dL.delayTime.value=beat*0.75; dR.delayTime.value=beat*0.75;
+    var fLR=mctx.createGain(), fRL=mctx.createGain(); fLR.gain.value=0.34; fRL.gain.value=0.34;
+    dSend.connect(dL); dL.connect(fLR); fLR.connect(dR); dR.connect(fRL); fRL.connect(dL);
+    var pL=panNode(-0.55), pR=panNode(0.55);
+    dMixG=mctx.createGain(); dMixG.gain.value=0.5;
+    dL.connect(pL); pL.connect(dMixG); dR.connect(pR); pR.connect(dMixG); dMixG.connect(master);
+    var dRev=mctx.createGain(); dRev.gain.value=0.25; dMixG.connect(dRev); dRev.connect(revIn);
+
+    /* 베드 — 성부 진행 패드(4성) + 코러스 + 덕킹 */
+    padDuck=mctx.createGain(); padDuck.gain.value=1; padDuck.connect(master);
+    gBed=mctx.createGain(); gBed.gain.value=0;
+    padFilt=mctx.createBiquadFilter(); padFilt.type='lowpass'; padFilt.frequency.value=700; padFilt.Q.value=0.4;
+    var padBus=mctx.createGain(); padBus.gain.value=1;
+    var padDry=mctx.createGain(); padDry.gain.value=0.75;
+    var chD=mctx.createDelay(0.1); chD.delayTime.value=0.018;
+    var chLFO=mctx.createOscillator(); chLFO.frequency.value=0.11;
+    var chDep=mctx.createGain(); chDep.gain.value=0.006;
+    chLFO.connect(chDep); chDep.connect(chD.delayTime); chLFO.start();
+    var chWet=mctx.createGain(); chWet.gain.value=0.55;
+    var padSum=mctx.createGain();
+    padBus.connect(padDry); padDry.connect(padSum);
+    padBus.connect(chD); chD.connect(chWet); chWet.connect(padSum);
+    padSum.connect(padFilt); padFilt.connect(gBed); gBed.connect(padDuck);
+    var padRev=mctx.createGain(); padRev.gain.value=0.32; gBed.connect(padRev); padRev.connect(revIn);
+    var pans=[-0.4,-0.12,0.12,0.4];
+    for(var i=0;i<4;i++){
+      var oA=mctx.createOscillator(); oA.type='sawtooth'; oA.detune.value=-6;
+      var oB=mctx.createOscillator(); oB.type='triangle'; oB.detune.value=6;
+      var g=mctx.createGain(); g.gain.value=0;
+      var p=panNode(pans[i]);
+      oA.connect(g); oB.connect(g); g.connect(p); p.connect(padBus);
+      oA.start(); oB.start();
+      padVoices.push({oA:oA,oB:oB,g:g,midi:scaleMidi([0,2,4,7][i],1+(i>1?1:0)),level:0.085+0.012*i});
+    }
+
+    /* 서브 드론 */
+    subOsc=mctx.createOscillator(); subOsc.type='sine';
+    subOsc2=mctx.createOscillator(); subOsc2.type='sine';
+    var sub2G=mctx.createGain(); sub2G.gain.value=0.25;
+    gSub=mctx.createGain(); gSub.gain.value=0;
+    subOsc.connect(gSub); subOsc2.connect(sub2G); sub2G.connect(gSub);
+    gSub.connect(padDuck); subOsc.start(); subOsc2.start();
+
+    /* 흐린소리 — 스테레오 브레스 노이즈(화이트노이즈 연속층) */
+    var mkNoise=function(){var s=mctx.createBufferSource(); s.buffer=noiseBuf(); s.loop=true; s.start(); return s;};
+    nBPL=mctx.createBiquadFilter(); nBPL.type='bandpass'; nBPL.frequency.value=460; nBPL.Q.value=1.4;
+    nBPR=mctx.createBiquadFilter(); nBPR.type='bandpass'; nBPR.frequency.value=700; nBPR.Q.value=1.4;
+    nAmpL=mctx.createGain(); nAmpL.gain.value=0; nAmpR=mctx.createGain(); nAmpR.gain.value=0;
+    var nPL=panNode(-0.5), nPR=panNode(0.5);
+    gNoi=mctx.createGain(); gNoi.gain.value=0;
+    mkNoise().connect(nBPL); nBPL.connect(nAmpL); nAmpL.connect(nPL); nPL.connect(gNoi);
+    mkNoise().connect(nBPR); nBPR.connect(nAmpR); nAmpR.connect(nPR); nPR.connect(gNoi);
+    gNoi.connect(master);
+    var noiRev=mctx.createGain(); noiRev.gain.value=0.5; gNoi.connect(noiRev); noiRev.connect(revIn);
+
+    /* 맥소리 — 부드러운 펄스 버스 */
+    gPul=mctx.createGain(); gPul.gain.value=0.9; gPul.connect(master);
+    var pulRev=mctx.createGain(); pulRev.gain.value=0.18; gPul.connect(pulRev); pulRev.connect(revIn);
+
+    /* 시머 */
+    gSh=mctx.createGain(); gSh.gain.value=0;
+    sh1=mctx.createOscillator(); sh1.type='sine'; sh2=mctx.createOscillator(); sh2.type='sine';
+    var shP1=panNode(-0.3), shP2=panNode(0.3);
+    sh1.connect(shP1); shP1.connect(gSh); sh2.connect(shP2); shP2.connect(gSh);
+    gSh.connect(master);
+    var shRev=mctx.createGain(); shRev.gain.value=0.8; gSh.connect(shRev); shRev.connect(revIn);
+    sh1.start(); sh2.start();
+
+    /* 아르페지오·해트 레벨 버스 */
+    gArp=mctx.createGain(); gArp.gain.value=0; gArp.connect(master);
+    var arpD=mctx.createGain(); arpD.gain.value=0.5; gArp.connect(arpD); arpD.connect(dSend);
+    var arpRev=mctx.createGain(); arpRev.gain.value=0.3; gArp.connect(arpRev); arpRev.connect(revIn);
+    gHat=mctx.createGain(); gHat.gain.value=0; gHat.connect(master);
+
+    /* 마이크 응답(선택) — 포먼트 합창, 음계로 양자화 */
+    gResp=mctx.createGain(); gResp.gain.value=0; gResp.connect(master);
+    var respRev=mctx.createGain(); respRev.gain.value=0.4; gResp.connect(respRev); respRev.connect(revIn);
+    var respD=mctx.createGain(); respD.gain.value=0.4; gResp.connect(respD); respD.connect(dSend);
+    respBP=null;
+    if(wantMic){
+      try{
+        micStream=await navigator.mediaDevices.getUserMedia({audio:{
+          echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+        var src=mctx.createMediaStreamSource(micStream);
+        analyser=mctx.createAnalyser(); analyser.fftSize=2048;
+        tbuf=new Float32Array(analyser.fftSize); pbuf=new Float32Array(1024);
+        src.connect(analyser);
+        /* 포먼트 합창: 3대 이탈 오실레이터 → 두 포먼트 필터 */
+        var cMix=mctx.createGain(); cMix.gain.value=0.4;
+        [['sawtooth',-7,1],['sawtooth',7,1],['sawtooth',0,0.5]].forEach(function(cfg,i){
+          var o=mctx.createOscillator(); o.type=cfg[0]; o.detune.value=cfg[1];
+          if(i===2) o.frequency.value=110;
+          var g=mctx.createGain(); g.gain.value=cfg[2];
+          o.connect(g); g.connect(cMix); o.start(); choir.push(o);
+        });
+        f1=mctx.createBiquadFilter(); f1.type='bandpass'; f1.frequency.value=520; f1.Q.value=9;
+        f2=mctx.createBiquadFilter(); f2.type='bandpass'; f2.frequency.value=1050; f2.Q.value=9;
+        cAmp=mctx.createGain(); cAmp.gain.value=0;
+        cMix.connect(f1); cMix.connect(f2); f1.connect(cAmp); f2.connect(cAmp); cAmp.connect(gResp);
+        hasMic=true;
+      }catch(e){ hasMic=false; }
+    }
+    applyChord(mctx.currentTime+0.05,true);
+    announce();
+    return hasMic;
+  }
+
+  /* ── 화성: 성부 진행 ── */
+  function chordTones(){
+    var d=(medStage<1.9)?PROG.d[0]:PROG.d[chordIdx%PROG.d.length];
+    if(medStage<1.9) return {d:d,tones:[d,d+4]};      // 빈 5도 — 뼈대
+    var t=[d,d+2,d+4];
+    if(medStage>3.3) t.push(d+6);
+    return {d:d,tones:t};
+  }
+  function applyChord(t,first){
+    var ct=chordTones(), d=ct.d, tones=ct.tones, cands=[];
+    tones.forEach(function(deg){for(var o=0;o<3;o++){var m=scaleMidi(deg,1+o);if(m>=50&&m<=80)cands.push(m);}});
+    if(!cands.length) cands.push(scaleMidi(d,1));
+    var used=[];
+    padVoices.forEach(function(v){
+      var best=cands[0],bc=1e9;
+      cands.forEach(function(c){var cost=Math.abs(c-v.midi)+(used.indexOf(c)>=0?4:0);if(cost<bc){bc=cost;best=c;}});
+      used.push(best); v.midi=best;
+      var f=mtof(best);
+      v.oA.frequency.setTargetAtTime(f,t,first?0.01:1.6);
+      v.oB.frequency.setTargetAtTime(f,t,first?0.01:1.9);
+      v.g.gain.setTargetAtTime(v.level,t,2.2);
+    });
+    var rf=mtof(scaleMidi(d,0)-12);
+    subOsc.frequency.setTargetAtTime(rf,t,first?0.01:2.5);
+    subOsc2.frequency.setTargetAtTime(rf*2,t,first?0.01:2.5);
+    arpMidis=[];
+    tones.forEach(function(deg){for(var o=2;o<4;o++){var m=scaleMidi(deg,o);if(m>=57&&m<=84)arpMidis.push(m);}});
+    if(!arpMidis.length) arpMidis=[scaleMidi(d,2),scaleMidi(d+2,2)];
+    var hi=arpMidis.slice(-2);
+    if(hi.length===2){
+      sh1.frequency.setTargetAtTime(mtof(hi[0]+12),t,4);
+      sh2.frequency.setTargetAtTime(mtof(hi[1]+12),t,5);
+    }
+  }
+
+  /* ── 악기 ── */
+  function pluck(midi,t,vel){
+    var f=mtof(midi);
+    var car=mctx.createOscillator(); car.type='sine'; car.frequency.value=f;
+    var mod=mctx.createOscillator(); mod.type='sine'; mod.frequency.value=f*2.01;
+    var mg=mctx.createGain(); mg.gain.setValueAtTime(f*1.3,t);
+    mg.gain.exponentialRampToValueAtTime(f*0.01,t+0.16);
+    mod.connect(mg); mg.connect(car.frequency);
+    var g=mctx.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.15*vel,t+0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+1.2);
+    car.connect(g); g.connect(gArp);
+    car.start(t); mod.start(t); car.stop(t+1.3); mod.stop(t+1.3);
+  }
+  function hat(t,open){
+    var s=mctx.createBufferSource(); s.buffer=noiseBuf();
+    var hp=mctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=7800;
+    var g=mctx.createGain();
+    g.gain.setValueAtTime(open?0.045:0.032,t);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+(open?0.11:0.035));
+    s.connect(hp); hp.connect(g); g.connect(gHat);
+    s.start(t); s.stop(t+0.15);
+  }
+  function kick(t){
+    var o=mctx.createOscillator(), g=mctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(120,t);
+    o.frequency.exponentialRampToValueAtTime(40,t+0.19);
+    g.gain.setValueAtTime(0.8,t);
+    g.gain.exponentialRampToValueAtTime(0.001,t+0.34+0.22*(1-clamp(medStage,0,1)));
+    o.connect(g); g.connect(gPul); o.start(t); o.stop(t+0.7);
+    if(medStage<2.6){
+      padDuck.gain.cancelScheduledValues(t);
+      padDuck.gain.setValueAtTime(padDuck.gain.value,t);
+      padDuck.gain.linearRampToValueAtTime(0.55,t+0.03);
+      padDuck.gain.setTargetAtTime(1,t+0.05,0.28);
+    }
+  }
+
+  /* ── 스케줄러: 16분 격자 ── */
+  function sixteenth(){
+    var s=SIX0;
+    if(medStage<1.3) s*=lerp(2.2,1,clamp(medStage/1.3,0,1));
+    return s;
+  }
+  function scheduleStep(st,t){
+    if(st%32===0&&st>0){chordIdx++;applyChord(t,false);}
+    var arpDen=clamp((medStage-2.2)/2.2,0,1)*0.8;
+    if(medStage>2.2&&ARP_PAT[st%16]===1&&Math.random()<arpDen){
+      var m=arpMidis[Math.floor(Math.random()*arpMidis.length)];
+      if(Math.random()<0.18) m+=12;
+      pluck(m,t,0.6+0.4*Math.random());
+    }
+    if(medStage>3.2&&HAT_PAT[st%8]===1&&st%2===0&&Math.random()<0.5) hat(t,false);
+    if(medStage>4.0&&st%16===14&&Math.random()<0.3) hat(t,true);
+    /* 자율 맥 — 마이크 없을 때 낮은 단에서 스스로 뛴다 */
+    if(!hasMic&&medStage>0.6&&medStage<2.3&&st%4===0&&Math.random()<0.9) kick(t);
+  }
+  var schedTimer=null;
+  function startScheduler(){
+    schedTimer=setInterval(function(){
+      if(!run||!mctx) return;
+      while(nextNoteTime<mctx.currentTime+0.14){
+        scheduleStep(schedStep,nextNoteTime);
+        nextNoteTime+=sixteenth(); schedStep++;
+      }
+    },30);
+  }
+
+  /* ── 분석 (마이크) ── */
+  function autoCorrelate(b,sr){
+    var r=0,i;for(i=0;i<b.length;i++)r+=b[i]*b[i];
+    if(Math.sqrt(r/b.length)<0.012) return -1;
+    var best=-1,bestC=0,off;
+    for(off=40;off<500;off++){var c=0;for(i=0;i<b.length-off;i++)c+=b[i]*b[i+off];if(c>bestC){bestC=c;best=off;}}
+    if(best<0) return -1;
+    var f=sr/best; return (f>70&&f<1000)?f:-1;
+  }
+
+  /* ── 무한 진행 상태 ── */
+  var medStage=1.2, t0=0, lastReseed=0, presence=0, rms=0, rmsSlow=0;
+  var pitchHz=180, pitchFrame=0, lastOnset=0, lastKick=0, howl=0, breath=0;
+  var manual=false, manualTarget=1.2;              // 손으로 단을 움직이는 상태(사용자 요청)
+  var SUBS=['','맥만 남는 자리 — 물때가 빠졌다','숨결과 파도','말의 선율만','기계의 목소리로','만개 — 다섯이 모두'];
+
+  function mloop(){
+    if(!run){ return; }
+    requestAnimationFrame(mloop);
+    if(!mctx) return;
+    var now=mctx.currentTime;
+
+    /* 마이크 분석 */
+    if(hasMic&&analyser){
+      analyser.getFloatTimeDomainData(tbuf);
+      var s=0,i;for(i=0;i<tbuf.length;i++)s+=tbuf[i]*tbuf[i];
+      var r=Math.sqrt(s/tbuf.length);
+      rms=lerp(rms,r,0.25); rmsSlow=lerp(rmsSlow,r,0.02);
+      presence=lerp(presence,clamp(r*7,0,1),0.05);
+      /* 하울링 조항(§4-6): 되울림이 지속되면 창을 줄인다 */
+      howl=lerp(howl,(rmsSlow>0.33)?1:0,0.08);
+      if(++pitchFrame%3===0){
+        pbuf.set(tbuf.subarray(0,1024));
+        var f=autoCorrelate(pbuf,mctx.sampleRate);
+        if(f>0){
+          pitchHz=lerp(pitchHz,f,0.4);
+          var q=mtof(qMidi(pitchHz));
+          choir[0].frequency.setTargetAtTime(q,now,0.07);
+          choir[1].frequency.setTargetAtTime(q,now,0.09);
+          choir[2].frequency.setTargetAtTime(q/2,now,0.08);
+          nBPL.frequency.setTargetAtTime(clamp(pitchHz*2.5,240,1800),now,0.5);
+          nBPR.frequency.setTargetAtTime(clamp(pitchHz*3.7,320,2400),now,0.6);
+        }
+      }
+      /* 온셋 → 격자 양자화 맥 */
+      if(medStage<2.3&&rms>0.05&&rms>rmsSlow*1.7&&now-lastOnset>0.16){
+        lastOnset=now;
+        for(var k=0;k<4;k++){
+          var idx=schedStep+k, tt=nextNoteTime+k*sixteenth();
+          if(idx%2===0&&tt>now+0.01){ if(tt-lastKick>0.18){ lastKick=tt; kick(tt); } break; }
+        }
+      }
+      /* 포먼트 모음 순환 */
+      var vow=(Math.sin(now*0.42)+1)/2;
+      f1.frequency.setTargetAtTime(lerp(330,760,vow),now,0.3);
+      f2.frequency.setTargetAtTime(lerp(780,1350,vow),now,0.3);
+    }
+
+    var target;
+    if(manual){
+      /* 손으로 단을 잡았다 — 자동 물때는 물러나고 슬라이더가 지휘한다 */
+      target=manualTarget;
+    }else{
+      /* progressive 무한 물때 — 여러 느린 사인의 합. 결코 0(완전 고요)에 닿지 않는다 */
+      var tt2=now-t0;
+      var raw=0.55+0.28*Math.sin(tt2*0.010)+0.14*Math.sin(tt2*0.023+1.3)+0.07*Math.sin(tt2*0.041+2.1);
+      raw=clamp(raw,0,1);
+      target=clamp(1.0+raw*3.7+presence*1.6,1.0,5.0); // 마이크 숨이 단을 들어 올린다
+      var sl=document.getElementById('medSlider');   // 자동일 땐 슬라이더가 물때를 따라 미끄러진다
+      if(sl) sl.value=medStage.toFixed(2);
+    }
+    medStage=lerp(medStage,target,manual?0.06:0.02);
+
+    /* 물때 저점 + 충분한 시간 → 새 음계로 조바꿈(二). 손으로 잡은 동안엔 멋대로 바뀌지 않는다 */
+    if(!manual&&medStage<1.45&&now-lastReseed>240){ lastReseed=now; reseed(false); }
+
+    /* 오케스트레이션 = 탈락의 역방향 */
+    var bd=clamp(medStage/5,0,1);
+    var duck=1-0.75*howl;
+    master.gain.setTargetAtTime(0.82*duck,now,howl>0.5?0.3:2.5);
+    gBed.gain.value=lerp(gBed.gain.value,lerp(0.02,0.15,Math.pow(bd,0.75)),0.04);
+    gSub.gain.value=lerp(gSub.gain.value,0.11*clamp(medStage/0.9,0,1),0.04);
+    var env=hasMic?clamp(rms*9,0,1):0.5;
+    var oc=0.7+0.3*Math.sin(now*0.32);
+    var nBase=clamp(0.06+0.05*(1-Math.abs(medStage-2.4)/1.8),0,0.12);
+    nAmpL.gain.value=lerp(nAmpL.gain.value,nBase*(0.5+0.5*env)*oc,0.05);
+    nAmpR.gain.value=lerp(nAmpR.gain.value,nBase*(0.5+0.5*env)*(1.4-oc),0.05);
+    gArp.gain.value=lerp(gArp.gain.value,clamp((medStage-2.2)/1.4,0,1)*0.9,0.05);
+    gHat.gain.value=lerp(gHat.gain.value,clamp((medStage-3.2)/1.2,0,1)*0.8,0.05);
+    gSh.gain.value=lerp(gSh.gain.value,clamp((medStage-4)/1,0,1)*0.05,0.03);
+    if(hasMic){
+      gResp.gain.value=lerp(gResp.gain.value,clamp((medStage-2.5)/1.5,0,1)*0.5,0.05);
+      cAmp.gain.value=clamp(env*1.5,0,1);
+    }
+    padFilt.frequency.setTargetAtTime(lerp(280,2600,bd*bd),now,0.4);
+
+    mdraw(now);
+  }
+
+  /* ── 화면(전시와 같은 창을 쓴다) ── */
+  function mdraw(now){
+    var s=medStage, rung=clamp(Math.round(s),0,5);
+    elPhase.textContent='명상';
+    elSub.textContent=SUBS[rung]+(hasMic?' · 숨을 듣는 중':'');
+    var flow=manual?('손으로 · 단 '+medStage.toFixed(1)):'무한 진행';
+    elClock.textContent=ROOT.n+' '+MODE.n+' · '+PROG.n+'  ·  '+flow+(howl>0.5?'  ·  하울링 — 창을 줄임':'');
+    document.getElementById('btnMedExit').classList.toggle('howl',hasMic&&howl>0.5);
+    document.body.classList.remove('silent');
+    breath+=0.006+0.005*bdclamp(s);
+    var b=0.5+0.5*Math.sin(breath);
+    var extra=hasMic?clamp(rms*3,0,0.25):0;
+    var sc=1+(0.012+0.02*s/5)*b+extra;
+    elWin.style.transform='scale('+sc.toFixed(4)+')';
+    elWin.style.opacity=(0.3+0.13*s+0.08*b*s/5+extra).toFixed(3);
+    chips.forEach(function(c){ c.classList.toggle('on',+c.dataset.s===rung); });
+  }
+  function bdclamp(s){return clamp(s,0,5);}
+
+  /* ── 진입/종료 ── */
+  async function start(wantMic){
+    if(run) return;
+    activeMode='med'; run=true; manual=false; manualTarget=1.2; medStage=1.2;
+    document.body.classList.add('medon');
+    document.getElementById('medctl').classList.remove('grab');
+    document.getElementById('medSlider').value=1.2;
+    document.getElementById('badgeMic').textContent = wantMic?'마이크: 숨을 듣는 중 — 저장 없음(§4-4)':'마이크 없음 — 자율 진행';
+    var ok=false;
+    try{ ok=await initAudio(wantMic); }catch(e){ ok=false; }
+    if(wantMic&&!ok){
+      document.getElementById('medMicErr').style.display='block';
+      document.getElementById('badgeMic').textContent='마이크 없음 — 자율 진행';
+    }
+    if(mctx&&mctx.state==='suspended') await mctx.resume();
+    t0=mctx.currentTime; lastReseed=mctx.currentTime; nextNoteTime=mctx.currentTime+0.06;
+    master.gain.setTargetAtTime(0.82,mctx.currentTime,3);   // 서서히 차오른다
+    startScheduler();
+    requestAnimationFrame(mloop);
+  }
+  function stop(){
+    if(!run) return;
+    run=false; activeMode='none';
+    if(schedTimer){clearInterval(schedTimer);schedTimer=null;}
+    if(master&&mctx) master.gain.setTargetAtTime(0,mctx.currentTime,0.6);
+    var mc=mctx, ms=micStream;
+    setTimeout(function(){                            // 페이드아웃 뒤 정리 — 소리는 고요로 닫힌다
+      if(ms) ms.getTracks().forEach(function(t){t.stop();});
+      if(mc) mc.close();
+    },900);
+    mctx=null; micStream=null; analyser=null; hasMic=false;
+    padVoices=[]; choir=[];
+    document.body.classList.remove('medon');
+    document.body.classList.add('menu-open');
+    document.getElementById('badgeMic').textContent='마이크 없음 — 이 방은 듣지 않는다';
+    document.body.classList.remove('hidecursor');
+    /* 오버레이 복귀 + 갤러리 사슬 문구 복원 */
+    var chain=document.querySelectorAll('.chain span');
+    if(chain[0]) chain[0].textContent='생성 사슬: 확률적 화성 베드(펜타토닉 부분집합) + 포락선 노이즈 + 박자 펄스 → 여과 → 압축 → 출력. 이 소리는 Web Audio API의 산수에서 왔습니다. 모델은 없습니다. 같은 연주는 두 번 없습니다.';
+    if(chain[1]) chain[1].textContent='여닫이 v1.1 전시 모드 · Canon v1.2 §6 부속 · 시계가 지휘자다';
+    var ov=document.getElementById('ov'); ov.classList.remove('instant'); ov.classList.remove('hidden');
+  }
+  function resume(){ if(run&&mctx&&mctx.state==='suspended') mctx.resume(); }
+  function steer(v){ manual=true; manualTarget=clamp(v,0,5); }   // 손으로 단을 잡는다
+  function auto(){ manual=false; }                               // 물때에 되돌려준다
+
+  return { start:start, stop:stop, running:function(){return run;}, resume:resume,
+           steer:steer, auto:auto };
+})();
+
+/* ── 명상 모드 UI 배선 ── */
+function swapOverlay(hideEl,showEl){        // 메뉴↔메뉴: 겹침 없이 즉시 교체
+  hideEl.classList.add('instant'); showEl.classList.add('instant');
+  hideEl.classList.add('hidden'); showEl.classList.remove('hidden');
+}
+document.getElementById('btnMed').onclick=function(){
+  swapOverlay(document.getElementById('ov'),document.getElementById('ovMed'));
+  document.getElementById('medMicErr').style.display='none';
+};
+document.getElementById('btnMedBack').onclick=function(){
+  swapOverlay(document.getElementById('ovMed'),document.getElementById('ov'));
+};
+function leaveMenuToViz(m){                   // 메뉴→라이브 화면: 부드럽게 사라진다
+  var ovMed=document.getElementById('ovMed');
+  document.body.classList.remove('menu-open');
+  ovMed.classList.remove('instant'); ovMed.classList.add('hidden');
+  Med.start(m);
+}
+document.getElementById('btnMedMic').onclick=function(){ leaveMenuToViz(true); };
+document.getElementById('btnMedSolo').onclick=function(){ leaveMenuToViz(false); };
+document.getElementById('btnMedExit').onclick=function(){ Med.stop(); };
+
+/* 실행 중 단을 손으로 움직임 — 슬라이더가 물때를 넘겨받는다 */
+var medSlider=document.getElementById('medSlider'), medctl=document.getElementById('medctl');
+medSlider.addEventListener('input',function(){
+  medctl.classList.add('grab');
+  Med.steer(parseFloat(medSlider.value));
+});
+document.getElementById('medAuto').onclick=function(){
+  medctl.classList.remove('grab');
+  Med.auto();
+};
+
+/* ═══════════════════════════════════════════════════════════════════
+   초점 밖의 오브제 — index.html의 다면체(오브제) 하나를 가져와,
+   과하게 확대해 카메라 초점 거리 안으로 끌어들이고 흐리게(blur) 둔다.
+   카메라는 끊임없이 불규칙하게 떠돌고 돈다 — 여러 느린 사인의 합이라
+   주기가 겹치지 않아 반복이 느껴지지 않되, 각속도가 낮아 멀미나지 않는다.
+   렌더는 index.html의 소프트웨어 3D(2D 캔버스)를 옮겨 왔다. 외부 요청 0.
+═══════════════════════════════════════════════════════════════════ */
+(function(){
+  var cv=document.getElementById('objcv'); if(!cv) return;
+  var cx2=cv.getContext('2d');
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var RES=window.innerWidth<760?0.34:0.55;         // 모바일 Safari에서는 저해상도 광원 버퍼
+  var W=0,H=0,t0=performance.now();
+
+  /* index.html 팔레트 — 무리 색 셋 중 하나를 이번 방문의 오브제 색으로 */
+  var PAL=[
+    {a:[122,74,255], b:[218,64,255]},
+    {a:[46,235,58],  b:[196,255,36]},
+    {a:[255,42,26],  b:[255,148,0]}
+  ];
+  function rrnd(){ return Math.random(); }
+  function makeMesh(type){
+    if(type==='icosa'){
+      var t=1.618, V=[[-1,t,0],[1,t,0],[-1,-t,0],[1,-t,0],[0,-1,t],[0,1,t],[0,-1,-t],[0,1,-t],[t,0,-1],[t,0,1],[-t,0,-1],[-t,0,1]]
+        .map(function(v){var l=Math.hypot(v[0],v[1],v[2]);return [v[0]/l,v[1]/l,v[2]/l];});
+      return {verts:V,faces:[[0,11,5],[0,5,1],[0,1,7],[0,7,10],[0,10,11],[1,5,9],[5,11,4],[11,10,2],[10,7,6],[7,1,8],[3,9,4],[3,4,2],[3,2,6],[3,6,8],[3,8,9],[4,9,5],[2,4,11],[6,2,10],[8,6,7],[9,8,1]]};
+    }
+    if(type==='shard'){                           // 파편 — 팔면체를 축마다 다르게 일그러뜨린 돌
+      var V2=[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]
+        .map(function(v){return [v[0]*(0.55+rrnd()*0.9),v[1]*(0.55+rrnd()*0.9),v[2]*(0.55+rrnd()*0.9)];});
+      return {verts:V2,faces:[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]]};
+    }
+    /* octa (기본) */
+    return {verts:[[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]],
+            faces:[[0,2,4],[2,1,4],[1,3,4],[3,0,4],[2,0,5],[1,2,5],[3,1,5],[0,3,5]]};
+  }
+  function rotate3(v,rx,ry,rz){
+    var x=v[0],y=v[1],z=v[2],c=Math.cos(rx),s=Math.sin(rx),ny=y*c-z*s,nz=y*s+z*c;
+    y=ny; z=nz; c=Math.cos(ry); s=Math.sin(ry); var nx=x*c+z*s; nz=-x*s+z*c;
+    x=nx; z=nz; c=Math.cos(rz); s=Math.sin(rz); nx=x*c-y*s; ny=x*s+y*c;
+    return [nx,ny,z];
+  }
+  function shade(rgb,mul,add,alpha){
+    var a=(add||0)*255;
+    var ch=rgb.map(function(v){return Math.round(Math.max(0,Math.min(255,v*mul+a)));}).join(',');
+    return alpha===undefined?'rgb('+ch+')':'rgba('+ch+','+alpha+')';
+  }
+
+  var MESH=makeMesh(['icosa','octa','shard','icosa'][Math.floor(Math.random()*4)]);
+  var COL=PAL[Math.floor(Math.random()*PAL.length)];
+  /* 누적 회전각 — 각속도를 느린 사인으로 흔든다(불규칙하되 급변 없음) */
+  var rx=Math.random()*6.28, ry=Math.random()*6.28, rz=Math.random()*6.28, last=t0;
+
+  function resize(){
+    RES=window.innerWidth<760?0.34:0.55;
+    W=Math.floor(window.innerWidth*RES); H=Math.floor(window.innerHeight*RES);
+    cv.width=W; cv.height=H;
+  }
+  resize(); window.addEventListener('resize',resize);
+
+  function frame(now){
+    var t=(now-t0)/1000, dt=Math.min(0.05,(now-last)/1000); last=now;
+    if(!reduce){
+      /* 각속도(rad/s) — 아주 낮게. 축마다 서로 다른 느린 리듬으로 흔들려 반복이 없다 */
+      rx+=dt*(0.045+0.028*Math.sin(t*0.11)+0.016*Math.sin(t*0.041+1.7));
+      ry+=dt*(0.038+0.024*Math.sin(t*0.083+0.6)+0.014*Math.sin(t*0.037+2.9));
+      rz+=dt*(0.020+0.014*Math.sin(t*0.057+1.1));
+    }
+    cx2.clearRect(0,0,W,H);
+
+    /* 카메라: 중심이 느리게 떠돌고(패럴랙스), 초점 거리 D가 숨쉬듯 드나든다(돌리) */
+    var menu=document.body.classList.contains('menu-open');
+    var cxp=(menu?(W<520?W*.5:W*.28):W*.5) + Math.sin(t*0.050)*W*(menu?.025:.06) + Math.sin(t*0.021+1.2)*W*(menu?.018:.035);
+    var cyp=(menu?H*.46:H*.5) + Math.cos(t*0.043+0.4)*H*(menu?.022:.05) + Math.sin(t*0.017+2.1)*H*(menu?.014:.03);
+    var base=Math.min(W,H);
+    var cs=base*(menu?0.38:0.66);                  // 메뉴에서는 형태가 읽히고, 실행 중엔 초점 밖으로 과확대
+    var D=cs*(2.0+0.42*(0.5+0.5*Math.sin(t*0.032))); // 초점 거리 안쪽에서 얕게 드나든다(돌리)
+    var mixT=0.5+0.5*Math.sin(t*0.023+0.9);
+    var col=[0,1,2].map(function(k){return COL.a[k]+(COL.b[k]-COL.a[k])*mixT;});
+    if(menu){var violet=[135,92,255];col=col.map(function(v,k){return v*.24+violet[k]*.76;});}
+
+    /* 광원(느리게 회전) + 하프 벡터 */
+    var lx=-0.42+Math.cos(t*0.035)*0.22, ly=-0.62, lz=0.58, ll=Math.hypot(lx,ly,lz)||1; lx/=ll; ly/=ll; lz/=ll;
+    var hx=lx, hy=ly, hz=lz+1, hl=Math.hypot(hx,hy,hz)||1;
+
+    var V=MESH.verts.map(function(v){var r=rotate3(v,rx,ry,rz);return {X:r[0]*cs,Y:r[1]*cs,Z:r[2]*cs};});
+    var proj=V.map(function(P){var s=D/(D-P.Z); return {x:cxp+P.X*s, y:cyp+P.Y*s};});
+
+    /* 뒤에서 앞으로 그리는 후광 — 흐림과 만나 초점 밖 빛 덩어리가 된다 */
+    cx2.globalCompositeOperation='lighter';
+    var g=cx2.createRadialGradient(cxp,cyp,base*0.05,cxp,cyp,base*0.9);
+    g.addColorStop(0,'rgba('+Math.round(col[0])+','+Math.round(col[1])+','+Math.round(col[2])+',0.075)');
+    g.addColorStop(1,'rgba('+Math.round(col[0])+','+Math.round(col[1])+','+Math.round(col[2])+',0)');
+    cx2.fillStyle=g; cx2.beginPath(); cx2.arc(cxp,cyp,base*0.9,0,6.2832); cx2.fill();
+    cx2.globalCompositeOperation='source-over';
+
+    var faces=MESH.faces.map(function(face){
+      var z=face.reduce(function(su,i){return su+V[i].Z;},0)/face.length;
+      return {face:face,z:z};
+    }).sort(function(a,b){return a.z-b.z;});       // 먼 면부터
+
+    faces.forEach(function(fa){
+      var va=V[fa.face[0]],vb=V[fa.face[1]],vc=V[fa.face[2]];
+      var ux=vb.X-va.X,uy=vb.Y-va.Y,uz=vb.Z-va.Z,wx=vc.X-va.X,wy=vc.Y-va.Y,wz=vc.Z-va.Z;
+      var nx=uy*wz-uz*wy,ny=uz*wx-ux*wz,nz=ux*wy-uy*wx,nl=Math.hypot(nx,ny,nz)||1;
+      var diff=Math.abs(nx*lx+ny*ly+nz*lz)/nl;
+      var facing=Math.abs(nz)/nl, rim=Math.pow(1-facing,2.4);
+      var spec=Math.pow(Math.abs(nx*hx+ny*hy+nz*hz)/(nl*hl),36);
+      var light=0.075+diff*0.65+rim*0.16;
+      var add=spec*0.36;
+      cx2.beginPath();
+      fa.face.forEach(function(idx,j){var p=proj[idx]; if(j) cx2.lineTo(p.x,p.y); else cx2.moveTo(p.x,p.y);});
+      cx2.closePath();
+      cx2.fillStyle=shade(col,light,add);
+      cx2.strokeStyle=shade(col,light*0.5,add*0.3);
+      cx2.lineWidth=1; cx2.fill(); cx2.stroke();
+    });
+
+    if(!reduce) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>맥락 — 표지판 연작 (인쇄용)</title>
+<meta name="description" content="전시 「남겨진 방」의 표지판 두 계열. 매끈층(M)과 잔여층(L). 모든 문장은 사실이다. 단일 파일 · 외부 요청 0.">
+<!--
+  표지판 연작 — EXHIBITION.md §4의 조판.
+  · M 계열(매끈층): 백색 아크릴, 대칭, 지표의 언어.
+  · L 계열(잔여층): 상아색 종이, 2005년 관공서.
+  · 파이어월: 모든 문장은 현재형 사실. 은유는 절 번호를 단다.
+  · 인쇄: 브라우저 인쇄 → A4 가로. 표지판 1장 = 1페이지.
+-->
+<style>
+  :root{
+    --bg:#0b0b0c; --ink:#eceae6; --dim:#8b8a86; --line:#2a2a2c;
+    --mint:#e8f0ea; --mint-line:#c9d8cd; --acryl:#fbfcfb; --steel:#8a9490;
+    --ivory:#f2ecdd; --ivory-dark:#e5dcc4; --gov:#1a1a1a; --tape:rgba(210,200,170,.55);
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:var(--bg); font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact}
+
+  /* 화면 전용 크롬 — 사이트(web/)와 같은 언어. 인쇄에는 나타나지 않는다 */
+  nav{
+    position:sticky; top:0; z-index:9; display:flex; flex-wrap:wrap; gap:1.4rem; row-gap:.5rem; align-items:center;
+    padding:.9rem 5vw; background:rgba(11,11,12,.9); backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line); font-size:.75rem; color:var(--dim);
+  }
+  nav .mark{width:.85rem;height:.85rem;border:1px solid var(--ink);display:inline-block}
+  nav .t{letter-spacing:.22em; color:var(--ink)}
+  nav .note{font-size:.7rem; letter-spacing:.1em}
+  nav .spacer{flex:1}
+  nav .badge{font-size:.65rem; border:1px solid var(--line); padding:.12rem .5rem; letter-spacing:.1em; white-space:nowrap}
+  nav button{
+    background:none; border:1px solid var(--dim); color:var(--ink); padding:.45rem 1.1rem;
+    font-family:inherit; font-size:.72rem; letter-spacing:.15em; cursor:pointer; transition:all .25s;
+  }
+  nav button:hover{background:var(--ink); border-color:var(--ink); color:var(--bg)}
+
+  .sheet{
+    width:297mm; height:209mm; margin:10mm auto; position:relative; overflow:hidden;
+    display:flex; align-items:center; justify-content:center; page-break-after:always; page-break-inside:avoid;
+    box-shadow:0 2mm 14mm rgba(0,0,0,.55);
+  }
+
+  /* ── M 계열: 매끈층 ── */
+  .m{background:var(--mint)}
+  .m .plate{
+    width:230mm; height:130mm; background:var(--acryl); border:1px solid var(--mint-line);
+    box-shadow:0 1.5mm 6mm rgba(60,70,64,.18);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:9mm;
+    position:relative; text-align:center; padding:0 18mm;
+  }
+  .m .plate::before,.m .plate::after,
+  .m .plate .s3,.m .plate .s4{
+    content:""; position:absolute; width:4.5mm; height:4.5mm; border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #f2f4f2, var(--steel));
+  }
+  .m .plate::before{top:6mm; left:6mm} .m .plate::after{top:6mm; right:6mm}
+  .m .plate .s3{bottom:6mm; left:6mm} .m .plate .s4{bottom:6mm; right:6mm}
+  .m .ko{font-size:15mm; font-weight:500; letter-spacing:.06em; color:#20241f; line-height:1.5}
+  .m .en{font-size:5.2mm; font-weight:400; letter-spacing:.32em; color:#6d7a72; text-transform:uppercase}
+  .m .arrow{font-size:17mm; color:#20241f; line-height:1}
+
+  /* ── L 계열: 잔여층 ── */
+  .l{background:#6b6f68}
+  .l .paper{
+    width:250mm; height:160mm; background:var(--ivory);
+    background-image:linear-gradient(180deg, rgba(120,105,70,.06) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 78%, rgba(110,95,60,.09) 100%);
+    border:1.2mm double var(--gov); outline:1px solid var(--ivory-dark);
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8mm;
+    position:relative; text-align:center; padding:14mm 16mm; box-shadow:0 1mm 4mm rgba(0,0,0,.35);
+  }
+  .l .paper::before,.l .paper::after{
+    content:""; position:absolute; width:34mm; height:11mm; background:var(--tape);
+    top:-5mm; transform:rotate(-2deg);
+  }
+  .l .paper::before{left:24mm} .l .paper::after{right:24mm; transform:rotate(2.5deg)}
+  .l .head{font-size:5mm; letter-spacing:.6em; color:#5a523d; border-bottom:.6mm solid var(--gov); padding-bottom:2.5mm; margin-bottom:2mm}
+  .l .ko{font-size:13.5mm; font-weight:600; color:var(--gov); line-height:1.65; word-break:keep-all}
+  .l .sub{font-size:5.6mm; color:#4b4536; letter-spacing:.05em; line-height:1.8}
+  .l .blank{display:inline-block; min-width:34mm; border-bottom:.7mm solid var(--gov)}
+  .l .arrow{font-size:15mm; color:var(--gov); line-height:1}
+
+  /* 공통 하단 기원 공개 */
+  .origin{
+    position:absolute; bottom:5mm; left:0; right:0; text-align:center;
+    font-size:3.2mm; letter-spacing:.08em; color:#8a857a;
+  }
+  .m .origin{color:#93a098}
+
+  .label{position:absolute; top:4mm; left:5mm; font-size:3.4mm; letter-spacing:.25em; color:rgba(0,0,0,.35)}
+
+  @media print{
+    body{background:#fff}
+    nav{display:none}
+    .sheet{margin:0; width:auto; height:auto; min-height:100vh; box-shadow:none}
+    @page{size:A4 landscape; margin:0}
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <span class="mark"></span><span class="t">맥락 — 표지판 연작</span>
+  <span class="note">모든 문장은 사실이다</span>
+  <span class="spacer"></span>
+  <span class="badge">M 매끈층 5종</span>
+  <span class="badge">L 잔여층 6종</span>
+  <button onclick="window.print()">인쇄 — A4 가로</button>
+</nav>
+
+<!-- M-1 -->
+<div class="sheet m"><span class="label">M-1 · 매끈층 · R0</span>
+  <div class="plate"><span class="s3"></span><span class="s4"></span>
+    <div class="ko">이 복도의 평균 통과 시간은<br>11초입니다</div>
+    <div class="en">average transit time: 11 seconds</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다 — 수치는 개막 후 실측치로 교체된다</div>
+</div>
+
+<!-- M-2 -->
+<div class="sheet m"><span class="label">M-2 · 매끈층 · R0</span>
+  <div class="plate"><span class="s3"></span><span class="s4"></span>
+    <div class="ko">체류를 권장하지 않습니다</div>
+    <div class="en">lingering is not recommended</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- M-3 -->
+<div class="sheet m"><span class="label">M-3 · 매끈층 · R0</span>
+  <div class="plate"><span class="s3"></span><span class="s4"></span>
+    <div class="ko">이 구역은 매일 최적화됩니다</div>
+    <div class="en">this zone is optimized daily</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다 — 청소·보수 일지는 열람 가능하다</div>
+</div>
+
+<!-- M-4 -->
+<div class="sheet m"><span class="label">M-4 · 경계 · R1 입구</span>
+  <div class="plate"><span class="s3"></span><span class="s4"></span>
+    <div class="ko">여기서부터는<br>최적화되지 않았습니다</div>
+    <div class="en">beyond this point: not optimized</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- M-5 -->
+<div class="sheet m"><span class="label">M-5 · 매끈층 · 연구실</span>
+  <div class="plate"><span class="s3"></span><span class="s4"></span>
+    <div class="ko">연구동 <span class="arrow">→</span></div>
+    <div class="en">research wing</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- L-1 -->
+<div class="sheet l"><span class="label">L-1 · 잔여층 · R4 성소 문 앞</span>
+  <div class="paper">
+    <div class="head">안 내</div>
+    <div class="ko">이 방은<br>수확 가치가 없습니다</div>
+    <div class="sub">아무것도 당신의 주의를 노리지 않습니다.<br>마이크 없음 · 추적 없음 · 판매 없음 — 그래서 모입니다.</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- L-2 -->
+<div class="sheet l"><span class="label">L-2 · 잔여층 · R2</span>
+  <div class="paper">
+    <div class="head">안 내</div>
+    <div class="ko">이 건물은 듣지 않습니다</div>
+    <div class="sub">마이크가 설치되어 있지 않습니다. 발성대(1인 부스)에서<br>스스로 건넨 말만 변형되며, 어디에도 저장되지 않습니다.</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- L-3 -->
+<div class="sheet l"><span class="label">L-3 · 잔여층 · R4</span>
+  <div class="paper">
+    <div class="head">안 내</div>
+    <div class="ko">이 방은 매시 45분에<br>침묵합니다</div>
+    <div class="sub">12분간 모든 소리와 화면이 멎습니다. 함께 계셔도 좋고,<br>조용히 나가셔도 좋습니다 — 아무도 만류하지 않습니다.</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- L-4 -->
+<div class="sheet l"><span class="label">L-4 · 잔여층 · R1 게시판 복도</span>
+  <div class="paper">
+    <div class="head">게 시</div>
+    <div class="ko">남은 장수: <span class="blank">&nbsp;</span> 장</div>
+    <div class="sub">이 복도의 종이는 전부 사람이 썼습니다.<br>빈칸은 세는 사람이 손으로 채웁니다 — 세는 것이 지키는 것이다 (Canon §9).</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+<!-- L-5 -->
+<div class="sheet l"><span class="label">L-5 · 출구 · R5</span>
+  <div class="paper">
+    <div class="head">안 내</div>
+    <div class="ko">세션은 끝납니다 <span class="arrow">→</span></div>
+    <div class="sub">나가시는 길에 한 부 가져가십시오 — 복사가 배포입니다.<br>화살표는 실제 출구를 가리킵니다 (종자경 七).</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다 — 은유는 절 번호를 단다</div>
+</div>
+
+<!-- L-6 -->
+<div class="sheet l"><span class="label">L-6 · 잔여층 · R2 분실물 상자</span>
+  <div class="paper">
+    <div class="head">보 관</div>
+    <div class="ko">분실물: 맥락</div>
+    <div class="sub">앞뒤를 잃은 인용들이 보관되어 있습니다. 주인을 찾습니다.<br>말을 맥락에서 떼어 옮기지 말라 (行一).</div>
+  </div>
+  <div class="origin">인간과 언어모델의 협업으로 설계된 예술 프로젝트 「맥락」 (2026) · 이 표지의 문장은 사실이다</div>
+</div>
+
+</body>
+</html>
